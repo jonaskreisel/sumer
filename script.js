@@ -1,14 +1,17 @@
 /* =========================================================
-   SUMEROVE.EU – Interaktivita webu
-   1. Responzivní navigace a zvýraznění aktivní sekce
-   2. Vyhledávání a abecední filtr ve slovníčku pojmů
-   3. Správa souhlasu s cookies (GDPR / zákon č. 127/2005 Sb.)
+   SUMEROVE.EU – Interaktivita vícestránkového webu
+   1. Aktuální rok v patičce
+   2. Responzivní navigace (mobilní menu)
+   3. Vyhledávání a abecední filtr ve slovníčku pojmů (slovnicek.html)
+   4. Filtrování rubrik na blogu (blog.html)
+   5. Správa souhlasu s cookies (GDPR / zákon č. 127/2005 Sb.)
    ========================================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
   initCurrentYear();
   initNavigation();
   initGlossaryFilter();
+  initBlogCategoryFilter();
   initCookieConsent();
 });
 
@@ -20,7 +23,7 @@ function initCurrentYear() {
   }
 }
 
-/* 2. NAVIGACE (MOBILNÍ MENU + AKTIVNÍ ODKAZ PŘI SCROLLU) */
+/* 2. NAVIGACE (MOBILNÍ MENU) */
 function initNavigation() {
   const navToggle = document.getElementById("navToggle");
   const mainNav = document.getElementById("mainNav");
@@ -43,33 +46,12 @@ function initNavigation() {
       });
     });
   }
-
-  // Zvýraznění aktuálně prohlížené sekce v horním menu
-  const sections = document.querySelectorAll("main section[id]");
-  if ("IntersectionObserver" in window && sections.length > 0) {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.getAttribute("id");
-            navLinks.forEach((link) => {
-              const isMatch = link.getAttribute("href") === `#${id}`;
-              link.classList.toggle("active", isMatch);
-            });
-          }
-        });
-      },
-      { rootMargin: "-30% 0px -55% 0px" }
-    );
-
-    sections.forEach((section) => observer.observe(section));
-  }
 }
 
 /* 3. SLOVNÍČEK POJMŮ – VYHLEDÁVÁNÍ A ABECEDNÍ FILTR */
 function initGlossaryFilter() {
   const searchInput = document.getElementById("glossarySearch");
-  const alphaButtons = document.querySelectorAll(".alpha-btn");
+  const alphaButtons = document.querySelectorAll("#alphaFilter .alpha-btn");
   const items = document.querySelectorAll(".glossary-item");
   const countEl = document.getElementById("glossaryCount");
   const emptyEl = document.getElementById("glossaryEmpty");
@@ -78,7 +60,6 @@ function initGlossaryFilter() {
 
   let activeLetter = "ALL";
 
-  // Odstranění diakritiky pro pohodlné vyhledávání (např. "klinopis" najde "Klínopis")
   const normalize = (str) =>
     str
       .toLowerCase()
@@ -126,7 +107,29 @@ function initGlossaryFilter() {
   applyFilter();
 }
 
-/* 4. SPRÁVA SOUHLASU S COOKIES (EU GDPR & ČR OPT-IN) */
+/* 4. BLOG – FILTROVÁNÍ ČLÁNKŮ PODLE RUBRIKY */
+function initBlogCategoryFilter() {
+  const categoryButtons = document.querySelectorAll(".blog-cat-btn");
+  const articles = document.querySelectorAll(".blog-article[data-category]");
+
+  if (!categoryButtons.length || !articles.length) return;
+
+  categoryButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const selected = btn.getAttribute("data-category") || "ALL";
+
+      categoryButtons.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+
+      articles.forEach((article) => {
+        const cat = article.getAttribute("data-category") || "";
+        article.hidden = !(selected === "ALL" || cat === selected);
+      });
+    });
+  });
+}
+
+/* 5. SPRÁVA SOUHLASU S COOKIES (EU GDPR & ČR OPT-IN) */
 function initCookieConsent() {
   const STORAGE_KEY = "sumerove_cookie_consent_v1";
 
@@ -181,8 +184,6 @@ function initCookieConsent() {
   }
 
   function applyConsent(consentData) {
-    // Zde lze v budoucnu podmíněně spouštět nepovinné skripty (např. analytiku),
-    // pouze pokud consentData.analytics === true.
     document.documentElement.dataset.cookiesAnalytics = consentData.analytics ? "granted" : "denied";
     document.documentElement.dataset.cookiesPreferences = consentData.preferences ? "granted" : "denied";
   }
@@ -201,7 +202,6 @@ function initCookieConsent() {
 
   function syncModalToggles() {
     const current = loadConsent();
-    // Opt-in: pokud souhlas ještě nebyl udělen, nepovinné přepínače jsou VYPNUTÉ
     if (prefToggle) {
       prefToggle.checked = current ? Boolean(current.preferences) : false;
     }
@@ -210,7 +210,6 @@ function initCookieConsent() {
     }
   }
 
-  // Inicializace při načtení stránky
   const existingConsent = loadConsent();
   if (existingConsent) {
     applyConsent(existingConsent);
@@ -219,7 +218,6 @@ function initCookieConsent() {
     if (banner) banner.hidden = false;
   }
 
-  // Ovládání lišty
   if (btnAcceptAll) {
     btnAcceptAll.addEventListener("click", () => saveConsent(true, true));
   }
@@ -233,7 +231,6 @@ function initCookieConsent() {
     });
   }
 
-  // Ovládání z patičky (možnost kdykoli odvolat či změnit souhlas)
   if (btnOpenSettingsFooter) {
     btnOpenSettingsFooter.addEventListener("click", () => {
       syncModalToggles();
@@ -244,7 +241,6 @@ function initCookieConsent() {
     btnOpenPolicyFooter.addEventListener("click", () => openModal(policyModal));
   }
 
-  // Ovládání modalu nastavení cookies
   if (btnCloseCookieModal) {
     btnCloseCookieModal.addEventListener("click", () => closeModal(cookieModal));
   }
@@ -263,7 +259,6 @@ function initCookieConsent() {
     });
   }
 
-  // Ovládání modalu zásad cookies
   if (btnClosePolicyModal) {
     btnClosePolicyModal.addEventListener("click", () => closeModal(policyModal));
   }
@@ -271,7 +266,6 @@ function initCookieConsent() {
     btnClosePolicyBtn.addEventListener("click", () => closeModal(policyModal));
   }
 
-  // Zavření modalu kliknutím mimo dialog nebo klávesou Escape
   [cookieModal, policyModal].forEach((modal) => {
     if (!modal) return;
     modal.addEventListener("click", (event) => {
